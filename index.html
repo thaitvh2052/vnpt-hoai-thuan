@@ -17582,13 +17582,19 @@ footer.foot-simple .foot-links{justify-content:center!important;
  .tabs .tab .tic.iconset svg{width:15px;height:15px}
 }
 
-/* --- 4) Thẻ App Hoài Thuận kéo được --- */
+/* --- 4) Cụm App Hoài Thuận + lên/xuống kéo dời được:
+   nắm thẻ App hay nút lên/xuống đều kéo cả cụm, thả đâu
+   nằm yên đó; chạm nhẹ vẫn mở app / lên / xuống như cũ --- */
 .nh-app-fab{touch-action:none;cursor:grab;
+ -webkit-user-select:none;user-select:none;
+ -webkit-user-drag:none}
+.nh-side .scrollnav button{touch-action:none;cursor:grab;
  -webkit-user-select:none;user-select:none}
-.nh-side.dragging .nh-app-fab{cursor:grabbing}
+.nh-side.dragging .nh-app-fab,
+.nh-side.dragging .scrollnav button{cursor:grabbing}
 .nh-side.moved .nh-app-fab{border-radius:12px}
 .nh-side.moved .scrollnav{border-radius:10px!important}
-.nh-side .scrollnav button{pointer-events:auto;cursor:pointer}
+.nh-side .scrollnav button{pointer-events:auto}
 
 /* --- 6) Nội bộ: nút/icon nhỏ, thẻ đều hàng, chữ gọn --- */
 .internal-view{overflow-x:clip}
@@ -17810,8 +17816,11 @@ function snapBack(el,clearInline){
  setTimeout(function(){el.classList.remove("nh-snapback")},320);
 }
 
-/* --- Thẻ App Hoài Thuận: giữ kéo đi đâu cũng được để xem,
-   buông tay trở về cạnh phải mặc định; chạm nhẹ mở app. --- */
+/* --- Cụm App Hoài Thuận + nút lên/xuống: nắm thẻ App hay
+   nút lên/xuống đều kéo cả cụm đi đâu cũng được, thả đâu
+   nằm yên đó (không tự trở về cạnh phải nữa); chạm nhẹ
+   không kéo vẫn mở app / lên đầu / xuống cuối như cũ.
+   Kéo xong không kích hoạt click mở app hay lên/xuống. --- */
 var side=document.querySelector(".nh-side");
 var fab=document.getElementById("nhAppFab");
 if(side&&fab){
@@ -17824,14 +17833,14 @@ if(side&&fab){
    Math.max(4,window.innerHeight-r.height-4));
   side.style.left=x+"px";side.style.top=y+"px";
  }
- fab.addEventListener("pointerdown",function(e){
+ function onDown(e){
   if(e.button!==undefined&&e.button>0)return;
   var r=side.getBoundingClientRect();
   drag={id:e.pointerId,sx:e.clientX,sy:e.clientY,
    ox:r.left,oy:r.top,moved:false};
-  try{fab.setPointerCapture(e.pointerId)}catch(err){}
- });
- fab.addEventListener("pointermove",function(e){
+  try{e.currentTarget.setPointerCapture(e.pointerId)}catch(err){}
+ }
+ function onMove(e){
   if(!drag||e.pointerId!==drag.id)return;
   var dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;
   if(!drag.moved&&Math.hypot(dx,dy)<7)return;
@@ -17848,26 +17857,31 @@ if(side&&fab){
   var y=Math.min(Math.max(4,drag.oy+dy),
    Math.max(4,window.innerHeight-r.height-4));
   side.style.left=x+"px";side.style.top=y+"px";
- });
+ }
  function endDrag(e){
   if(!drag||e.pointerId!==drag.id)return;
   if(drag.moved){
    suppressClick=true;
    side.classList.remove("dragging");
-   snapBack(side,function(){
-    side.classList.remove("moved");
-    side.style.left="";side.style.top="";
-    side.style.right="";side.style.bottom="";
-   });
+   clampSide();
    setTimeout(function(){suppressClick=false},350);
   }
   drag=null;
  }
- fab.addEventListener("pointerup",endDrag);
- fab.addEventListener("pointercancel",endDrag);
- fab.addEventListener("click",function(e){
-  if(suppressClick){e.preventDefault();e.stopPropagation();
-   e.stopImmediatePropagation()}
+ var handles=[fab].concat(
+  Array.prototype.slice.call(
+   side.querySelectorAll(".scrollnav button")));
+ handles.forEach(function(h){
+  h.addEventListener("pointerdown",onDown);
+  h.addEventListener("pointermove",onMove);
+  h.addEventListener("pointerup",endDrag);
+  h.addEventListener("pointercancel",endDrag);
+  h.addEventListener("dragstart",function(e){e.preventDefault()});
+ });
+ /* Chặn click sau khi kéo ở tầng cụm (capture) để không
+    mở app / không lên-xuống khi vừa thả tay kéo */
+ side.addEventListener("click",function(e){
+  if(suppressClick){e.preventDefault();e.stopPropagation()}
  },true);
  window.addEventListener("resize",clampSide);
 }
@@ -19256,12 +19270,14 @@ footer.foot-simple{margin-bottom:var(--frame-pad)}
 <style id="menu-giu-mau-so-len-tren-20261230">
 /* Menu chọn giữ màu + bảng sổ xuống trải ra phía trước
    (ý anh 30/12/2026 tối): bấm chỗ nào của menu thì chỗ đó
-   đổi xanh và GIỮ nguyên màu đó cho tới khi bấm chỗ khác,
-   cuộn trang không tự trả màu về mục cũ. Bảng chọn
-   "Mới nhất trước" trước đây bị khung lọc cắt mất
-   (overflow:hidden) nên khuất sau thẻ gói VNPT cáp quang;
-   nay khung lọc mở overflow, bảng sổ nằm trên mọi thẻ,
-   sát dưới nút, mép phải thẳng mép phải nút. */
+   GIỮ nguyên dấu đang chọn cho tới khi bấm chỗ khác, cuộn
+   trang không tự trả về mục cũ. Bảng chọn "Mới nhất trước"
+   trước đây bị khung lọc cắt mất (overflow:hidden) nên khuất
+   sau thẻ gói VNPT cáp quang; nay khung lọc mở overflow,
+   bảng sổ nằm trên mọi thẻ, sát dưới nút, mép phải thẳng
+   mép phải nút. Anh chỉnh lại cùng tối: nút sổ xuống để
+   bình thường, không tô màu; menu trên không làm bệt nền
+   vàng/xanh, chỉ chữ đổi màu. */
 .filter-panel{overflow:visible!important;position:relative;z-index:40}
 #kho-so .simgrid{position:relative;z-index:1}
 .sel1-wrap.open{position:relative;z-index:1000}
@@ -19271,30 +19287,60 @@ footer.foot-simple{margin-bottom:var(--frame-pad)}
 .acc:has(.sel1-wrap.open),.acc-b:has(.sel1-wrap.open),
 .field:has(.sel1-wrap.open),.grp:has(.sel1-wrap.open){
  overflow:visible!important;position:relative;z-index:40}
-/* Chỗ đang chọn: xanh VNPT, chữ trắng, giữ ở mọi trạng thái */
-.tabs .tab.on,.tabs .tab.on:hover,.tabs .tab.on:focus,
-.tabs .tab.on:active,
+/* Chỗ đang chọn ở các hàng nút lọc/menu phụ: xanh VNPT,
+   chữ trắng, giữ ở mọi trạng thái */
 #simFilters .fchip.on,#simFilters .fchip.on:hover,
 #simFilters .fchip.on:focus,#simFilters .fchip.on:active,
 .fchip.on,.nh-chip.on,.ph-filters button.on,
 .ph-bottomnav button.on,.nh-app-nav button.on,
 .internal-tabs a.on,.internal-tabs a.active,
 .dash-nav a.on,.dash-nav a.active,.presets button.on,
-.opt.on,.sel1-opt.on{
+.opt.on{
  background:#0068b5!important;color:#fff!important;
  border-color:transparent!important}
-.tabs .tab.on .tic,.ph-bottomnav button.on svg,
+.ph-bottomnav button.on svg,
 .nh-app-nav button.on svg{color:#fff!important}
-header nav a.on{background:#0068b5!important;color:#fff!important;
- border-radius:8px}
-.sel1-opt.on .sel1-radio{border-color:#fff!important}
-.sel1-opt.on .sel1-radio::after{background:#fff!important}
-/* Nút sổ xuống: đang mở hoặc đã chọn xong đều giữ màu xanh */
+/* Menu trên: không bệt nền, chỉ chữ (và icon) đổi màu,
+   nền/viền giữ như mục thường */
+header nav a.on,header nav a.on:hover,
+header nav a.on:focus,header nav a.on:active{
+ background:transparent!important;color:#0068b5!important;
+ box-shadow:none!important}
+.tabs .tab.on,.tabs .tab.on:hover,.tabs .tab.on:focus,
+.tabs .tab.on:active{
+ background:var(--pale2)!important;color:var(--navy)!important;
+ border-color:var(--line)!important;box-shadow:none!important}
+.tabs .tab.on .tic{color:var(--navy)!important}
+@media(max-width:760px){
+ /* Điện thoại chữ menu thường đã xanh navy, mục đang chọn
+    đổi sang xanh VNPT cho thấy rõ, vẫn chỉ đổi màu chữ */
+ .tabs .tab.on,.tabs .tab.on:hover,.tabs .tab.on:focus,
+ .tabs .tab.on:active{color:#0068b5!important}
+ .tabs .tab.on .tic{color:#0068b5!important}
+}
+.tabs .tab.on .tic.iconset{
+ background:#eef7ff!important;border:1.5px solid #cfe6f5!important}
+/* Nút sổ xuống: bình thường như trước, đang mở hay đã chọn
+   xong cũng không tô màu; dòng đang chọn trong bảng sổ
+   giữ nền xanh rất nhạt + dấu tròn xanh như cũ */
 .sel1-wrap.open .sel1-btn,.sel1-btn.chosen{
- background:#0068b5!important;color:#fff!important;
- border-color:transparent!important}
+ background:#fff!important;color:var(--ink)!important;
+ border-color:var(--line)!important}
+.searchbar .sel1-btn,
+.searchbar .sel1-wrap.open .sel1-btn,
+.searchbar .sel1-btn.chosen{
+ background:var(--pale)!important;color:var(--navy)!important;
+ border-color:transparent!important;box-shadow:none!important}
+.searchbar .sel1-btn .sel1-chev{
+ background:rgba(255,255,255,.8)!important;
+ color:var(--blue,#0068b5)!important}
 .sel1-wrap.open .sel1-chev,.sel1-btn.chosen .sel1-chev{
- background:rgba(255,255,255,.24)!important;color:#fff!important}
+ background:var(--pale,#e8f4fc)!important;
+ color:var(--blue,#0068b5)!important}
+.sel1-opt.on{color:var(--navy)!important;
+ background:rgba(227,242,252,.95)!important}
+.sel1-opt.on .sel1-radio{border-color:var(--blue)!important}
+.sel1-opt.on .sel1-radio::after{background:var(--blue)!important}
 </style>
 <script id="menu-giu-mau-20261230-js">
 (function(){
@@ -19354,15 +19400,7 @@ document.addEventListener("click",function(e){
    item.classList.add("on");item.classList.add("active");
   },0);
  }
- /* Chọn xong trong bảng sổ xuống: nút giữ màu xanh */
- var opt=e.target.closest(".sel1-opt");
- if(opt){
-  var wrap=opt.closest(".sel1-wrap");
-  if(wrap)setTimeout(function(){
-   var btn=wrap.querySelector(".sel1-btn");
-   if(btn)btn.classList.add("chosen");
-  },0);
- }
+ /* Nút sổ xuống để bình thường, không tô màu khi chọn xong */
 },true);
 if(window.MutationObserver){
  new MutationObserver(queuePaint).observe(document.body,
