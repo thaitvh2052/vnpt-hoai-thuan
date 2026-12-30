@@ -17524,8 +17524,9 @@ footer.foot-simple .foot-demo{order:4;justify-self:start;
       nút nên hiện trọn, không bị cắt mép.
    3) Khối 6 ô dịch vụ trên Web: ô giữ nguyên, icon và chữ
       nhỏ lại cho hết cấn chữ.
-   4) Thẻ App Hoài Thuận kéo đi đâu cũng được (script dưới),
-      mặc nhiên vẫn nằm cạnh phải như cũ.
+   4) Thẻ App Hoài Thuận + lên/xuống khóa sát cạnh phải,
+      chỉ kéo dọc lên/xuống theo mép phải (script dưới),
+      không kéo ra ngoài được.
    5) Nút lên/xuống gắn lại sự kiện (script dưới).
    6) Nội bộ: nút + icon nhỏ lại, thẻ Tổng quan nhỏ và đều
       hàng, các khối kho/yêu cầu/thuê bao chữ nhỏ gọn trong
@@ -17586,9 +17587,11 @@ footer.foot-simple .foot-links{justify-content:center!important;
  .tabs .tab .tic.iconset svg{width:15px;height:15px}
 }
 
-/* --- 4) Cụm App Hoài Thuận + lên/xuống kéo dời được:
-   nắm thẻ App hay nút lên/xuống đều kéo cả cụm, thả đâu
-   nằm yên đó; chạm nhẹ vẫn mở app / lên / xuống như cũ --- */
+/* --- 4) Cụm App Hoài Thuận + lên/xuống khóa sát cạnh phải:
+   nắm thẻ App hay nút lên/xuống đều kéo cả cụm nhưng CHỈ
+   kéo dọc theo mép phải, không kéo ngang ra ngoài được;
+   chạm nhẹ vẫn mở app / lên / xuống như cũ --- */
+.nh-side{right:0!important;left:auto!important}
 .nh-app-fab{touch-action:none;cursor:grab;
  -webkit-user-select:none;user-select:none;
  -webkit-user-drag:none}
@@ -17596,8 +17599,10 @@ footer.foot-simple .foot-links{justify-content:center!important;
  -webkit-user-select:none;user-select:none}
 .nh-side.dragging .nh-app-fab,
 .nh-side.dragging .scrollnav button{cursor:grabbing}
-.nh-side.moved .nh-app-fab{border-radius:12px}
-.nh-side.moved .scrollnav{border-radius:10px!important}
+/* Kéo dọc vẫn dính mép phải nên giữ nguyên bo góc phía trái,
+   phía phải phẳng sát mép như lúc chưa kéo */
+.nh-side.moved .nh-app-fab{border-radius:12px 0 0 12px}
+.nh-side.moved .scrollnav{border-radius:10px 0 0 10px!important}
 .nh-side .scrollnav button{pointer-events:auto}
 
 /* --- 6) Nội bộ: nút/icon nhỏ, thẻ đều hàng, chữ gọn --- */
@@ -17820,11 +17825,13 @@ function snapBack(el,clearInline){
  setTimeout(function(){el.classList.remove("nh-snapback")},320);
 }
 
-/* --- Cụm App Hoài Thuận + nút lên/xuống: nắm thẻ App hay
-   nút lên/xuống đều kéo cả cụm đi đâu cũng được, thả đâu
-   nằm yên đó (không tự trở về cạnh phải nữa); chạm nhẹ
-   không kéo vẫn mở app / lên đầu / xuống cuối như cũ.
-   Kéo xong không kích hoạt click mở app hay lên/xuống. --- */
+/* --- Cụm App Hoài Thuận + nút lên/xuống: khóa sát cạnh
+   phải trang web, nắm thẻ App hay nút lên/xuống đều chỉ
+   kéo được DỌC lên/xuống theo mép phải, kéo ngang không
+   ra ngoài được; thả ở độ cao nào nằm yên độ cao đó.
+   Chạm nhẹ không kéo vẫn mở app / lên đầu / xuống cuối
+   như cũ. Kéo xong không kích hoạt click mở app hay
+   lên/xuống. --- */
 var side=document.querySelector(".nh-side");
 var fab=document.getElementById("nhAppFab");
 if(side&&fab){
@@ -17832,10 +17839,10 @@ if(side&&fab){
  function clampSide(){
   if(!side.classList.contains("moved"))return;
   var r=side.getBoundingClientRect();
-  var x=Math.min(Math.max(4,r.left),Math.max(4,window.innerWidth-r.width-4));
   var y=Math.min(Math.max(4,r.top),
    Math.max(4,window.innerHeight-r.height-4));
-  side.style.left=x+"px";side.style.top=y+"px";
+  side.style.right="0";side.style.left="auto";
+  side.style.bottom="auto";side.style.top=y+"px";
  }
  function onDown(e){
   if(e.button!==undefined&&e.button>0)return;
@@ -17851,16 +17858,15 @@ if(side&&fab){
   if(!drag.moved){
    drag.moved=true;
    side.classList.add("moved","dragging");
-   side.style.right="auto";side.style.bottom="auto";
-   side.style.left=drag.ox+"px";side.style.top=drag.oy+"px";
+   /* khóa ngang: luôn dính mép phải, chỉ đổi độ cao */
+   side.style.right="0";side.style.left="auto";
+   side.style.bottom="auto";side.style.top=drag.oy+"px";
   }
   e.preventDefault();
   var r=side.getBoundingClientRect();
-  var x=Math.min(Math.max(4,drag.ox+dx),
-   Math.max(4,window.innerWidth-r.width-4));
   var y=Math.min(Math.max(4,drag.oy+dy),
    Math.max(4,window.innerHeight-r.height-4));
-  side.style.left=x+"px";side.style.top=y+"px";
+  side.style.top=y+"px";
  }
  function endDrag(e){
   if(!drag||e.pointerId!==drag.id)return;
