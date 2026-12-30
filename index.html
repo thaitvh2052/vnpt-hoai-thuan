@@ -19253,5 +19253,122 @@ footer.foot-simple{margin-bottom:var(--frame-pad)}
  padding-right:2px;line-height:1.3;
  font-size:clamp(19px,5.4vw,24px)}
 </style>
+<style id="menu-giu-mau-so-len-tren-20261230">
+/* Menu chọn giữ màu + bảng sổ xuống trải ra phía trước
+   (ý anh 30/12/2026 tối): bấm chỗ nào của menu thì chỗ đó
+   đổi xanh và GIỮ nguyên màu đó cho tới khi bấm chỗ khác,
+   cuộn trang không tự trả màu về mục cũ. Bảng chọn
+   "Mới nhất trước" trước đây bị khung lọc cắt mất
+   (overflow:hidden) nên khuất sau thẻ gói VNPT cáp quang;
+   nay khung lọc mở overflow, bảng sổ nằm trên mọi thẻ,
+   sát dưới nút, mép phải thẳng mép phải nút. */
+.filter-panel{overflow:visible!important;position:relative;z-index:40}
+#kho-so .simgrid{position:relative;z-index:1}
+.sel1-wrap.open{position:relative;z-index:1000}
+.sel1-menu{z-index:1000!important}
+.filter-panel .sel1-menu{left:auto!important;right:0}
+.panel:has(.sel1-wrap.open),.searchbar:has(.sel1-wrap.open),
+.acc:has(.sel1-wrap.open),.acc-b:has(.sel1-wrap.open),
+.field:has(.sel1-wrap.open),.grp:has(.sel1-wrap.open){
+ overflow:visible!important;position:relative;z-index:40}
+/* Chỗ đang chọn: xanh VNPT, chữ trắng, giữ ở mọi trạng thái */
+.tabs .tab.on,.tabs .tab.on:hover,.tabs .tab.on:focus,
+.tabs .tab.on:active,
+#simFilters .fchip.on,#simFilters .fchip.on:hover,
+#simFilters .fchip.on:focus,#simFilters .fchip.on:active,
+.fchip.on,.nh-chip.on,.ph-filters button.on,
+.ph-bottomnav button.on,.nh-app-nav button.on,
+.internal-tabs a.on,.internal-tabs a.active,
+.dash-nav a.on,.dash-nav a.active,.presets button.on,
+.opt.on,.sel1-opt.on{
+ background:#0068b5!important;color:#fff!important;
+ border-color:transparent!important}
+.tabs .tab.on .tic,.ph-bottomnav button.on svg,
+.nh-app-nav button.on svg{color:#fff!important}
+header nav a.on{background:#0068b5!important;color:#fff!important;
+ border-radius:8px}
+.sel1-opt.on .sel1-radio{border-color:#fff!important}
+.sel1-opt.on .sel1-radio::after{background:#fff!important}
+/* Nút sổ xuống: đang mở hoặc đã chọn xong đều giữ màu xanh */
+.sel1-wrap.open .sel1-btn,.sel1-btn.chosen{
+ background:#0068b5!important;color:#fff!important;
+ border-color:transparent!important}
+.sel1-wrap.open .sel1-chev,.sel1-btn.chosen .sel1-chev{
+ background:rgba(255,255,255,.24)!important;color:#fff!important}
+</style>
+<script id="menu-giu-mau-20261230-js">
+(function(){
+"use strict";
+/* Bấm menu chỗ nào, chỗ đó giữ màu: khóa lựa chọn vừa bấm,
+   bộ dò cuộn trang đổi màu thì trả lại đúng chỗ đã chọn.
+   Chỉ bấm chỗ khác mới đổi màu sang chỗ mới. */
+var lockedHref=null,lockedPh=null,queued=false;
+function paintTabs(){
+ if(!lockedHref)return;
+ document.querySelectorAll(".tabs .tab,header nav a").forEach(function(a){
+  var on=a.getAttribute("href")===lockedHref;
+  if(a.classList.contains("on")!==on)a.classList.toggle("on",on);
+  if(on)a.setAttribute("aria-current","true");
+  else a.removeAttribute("aria-current");
+ });
+}
+function paintPh(){
+ if(!lockedPh)return;
+ document.querySelectorAll(".ph-bottomnav [data-ph-nav]").forEach(function(b){
+  var on=b.dataset.phNav===lockedPh;
+  if(b.classList.contains("on")!==on)b.classList.toggle("on",on);
+ });
+}
+function queuePaint(){
+ if(queued)return;queued=true;
+ requestAnimationFrame(function(){queued=false;paintTabs();paintPh()});
+}
+document.addEventListener("click",function(e){
+ if(!e.target.closest)return;
+ var tab=e.target.closest('.tabs .tab,header nav a[href^="#"]');
+ if(tab){lockedHref=tab.getAttribute("href");
+  setTimeout(paintTabs,0);setTimeout(paintTabs,400);}
+ var ph=e.target.closest(".ph-bottomnav [data-ph-nav]");
+ if(ph){lockedPh=ph.dataset.phNav;
+  setTimeout(paintPh,0);setTimeout(paintPh,400);}
+ /* Chip lọc gói: vẽ lại xong vẫn tô đúng chip vừa bấm */
+ var chip=e.target.closest("#simFilters .fchip");
+ if(chip){var cat=chip.dataset.cat;
+  setTimeout(function(){
+   document.querySelectorAll("#simFilters .fchip").forEach(function(b){
+    var on=b.dataset.cat===cat;
+    b.classList.toggle("on",on);
+    b.setAttribute("aria-pressed",on?"true":"false");
+   });
+  },0);}
+ /* Các hàng menu chọn khác: tô chỗ vừa bấm, bỏ màu chỗ cũ
+    trong cùng một hàng */
+ var item=e.target.closest(
+  ".nh-chips .nh-chip,.ph-filters [data-ph-chip],"+
+  ".internal-tabs a,.dash-nav a,.presets button");
+ if(item&&item.parentElement){
+  var sibs=item.parentElement.children;
+  setTimeout(function(){
+   for(var i=0;i<sibs.length;i++){
+    sibs[i].classList.remove("on");sibs[i].classList.remove("active");}
+   item.classList.add("on");item.classList.add("active");
+  },0);
+ }
+ /* Chọn xong trong bảng sổ xuống: nút giữ màu xanh */
+ var opt=e.target.closest(".sel1-opt");
+ if(opt){
+  var wrap=opt.closest(".sel1-wrap");
+  if(wrap)setTimeout(function(){
+   var btn=wrap.querySelector(".sel1-btn");
+   if(btn)btn.classList.add("chosen");
+  },0);
+ }
+},true);
+if(window.MutationObserver){
+ new MutationObserver(queuePaint).observe(document.body,
+  {attributes:true,attributeFilter:["class"],subtree:true});
+}
+})();
+</script>
 </body>
 </html>
