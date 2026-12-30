@@ -10338,7 +10338,6 @@ body.nh-app-open .nh-screen .drawer .sheet{max-height:min(560px,68dvh)}
                   <span id="locMapNoteText">Định vị</span>
                 </button>
               </div>
-              <button class="cta" type="button" id="locBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>Định vị</button>
               <div class="coords" id="locResult" hidden>
                 <span>Tọa độ vị trí hẹn</span>
                 <b id="locCoords"></b>
@@ -10592,7 +10591,6 @@ body.nh-app-open .nh-screen .drawer .sheet{max-height:min(560px,68dvh)}
                     <span id="fixMapNoteText">Định vị</span>
                   </button>
                 </div>
-                <button class="cta" type="button" id="fixLocBtn"><svg class="ic" viewBox="0 0 24 24"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>Định vị</button>
                 <div class="coords" id="fixLocResult" hidden>
                   <span>Tọa độ thiết bị hỏng</span>
                   <b id="fixCoords"></b>
@@ -12710,6 +12708,17 @@ document.getElementById('clearDone').addEventListener('click', function(){
       scrollWheel(wheelOf(el), +it.getAttribute('data-i'), true);
       setTimeout(commitWheels, 260);
     });
+    /* chạm/giữ vào cột lăn mới hiện màu xanh, buông tay về
+       bình thường (ý anh 30/12/2026 tối); chỉ gắn/gỡ lớp
+       màu, không chặn cuộn lăn tự nhiên của điện thoại */
+    el.addEventListener('pointerdown', function(){
+      el.classList.add('pressing');
+    }, {passive: true});
+    ['pointerup','pointercancel','pointerleave'].forEach(function(ev){
+      el.addEventListener(ev, function(){
+        el.classList.remove('pressing');
+      }, {passive: true});
+    });
     /* chuột máy tính: nắm kéo lên xuống như ngón tay trên điện thoại */
     el.addEventListener('pointerdown', function(e){
       if (e.pointerType !== 'mouse') return;
@@ -12873,18 +12882,18 @@ document.getElementById('clearDone').addEventListener('click', function(){
 })();
 
 /* Định vị trong khung (Lịch hẹn: Địa chỉ và vị trí hẹn; Báo hỏng: Vị trí
-   thiết bị hỏng): bấm Định vị (hoặc bấm vào bản đồ) là bản đồ + tọa độ
-   hiện ngay tại chỗ, địa chỉ hiện tại tự hiện kèm; Lịch hẹn còn tự điền
-   địa chỉ vào ô Địa chỉ / ghi chú để anh/chị sửa lại nếu định vị sai. */
+   thiết bị hỏng): chỉ một nút Định vị nằm ngay trong vùng bản đồ, bấm là
+   bản đồ + tọa độ hiện ngay tại chỗ, địa chỉ hiện tại tự hiện kèm; Lịch
+   hẹn còn tự điền địa chỉ vào ô Địa chỉ / ghi chú để anh/chị sửa lại nếu
+   định vị sai. Không thêm nút Định vị thứ hai dưới bản đồ. */
 function makeLocator(cfg){
-  var locBtn = cfg.btn, mapEl = cfg.map, note = cfg.note,
+  var mapEl = cfg.map, note = cfg.note,
       noteText = cfg.noteText, result = cfg.result,
       coordsEl = cfg.coordsEl, accEl = cfg.accEl,
       addrInput = cfg.addrInput || null, locAddr = cfg.addrEl || null,
       errorBox = cfg.errorBox, coords = null;
   var mapHandle = null, runId = 0, libsPromise = null;
   var PIN = '<svg viewBox="0 0 38 46" width="38" height="46" aria-hidden="true"><path d="M19 45S3 29.6 3 17.5A16 16 0 0 1 35 17.5C35 29.6 19 45 19 45Z" fill="#0057b8"/><circle cx="19" cy="17.5" r="7" fill="#fff"/><circle cx="19" cy="17.5" r="3.4" fill="#0057b8"/></svg>';
-  var PIN_ICON = '<svg class="ic" viewBox="0 0 24 24"><path d="M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>';
   var lastAutoAddr = '', filledRunId = -1, fillSeq = 0, flashTimer = null;
   function loadLibs(){
     if (window.MapHelpers && window.HatchMaps) return Promise.resolve(true);
@@ -12906,9 +12915,6 @@ function makeLocator(cfg){
     return libsPromise;
   }
   function showNote(text){ noteText.textContent = text; note.hidden = false; }
-  function setBtn(){
-    locBtn.innerHTML = PIN_ICON + 'Định vị';
-  }
   /* Định vị xong là tự động dán ngay vào ô Địa chỉ / ghi chú, không cần
      bấm thêm gì: vừa có tọa độ là dán tọa độ vào ô liền, lấy được địa
      chỉ nhà ngay chỗ định vị là tự dán đè địa chỉ đó vào. Vị trí tinh
@@ -12983,7 +12989,7 @@ function makeLocator(cfg){
   }
   function showError(msg){
     errorBox.textContent = msg; errorBox.hidden = false;
-    if (!coords) { result.hidden = true; showNote('Định vị'); setBtn(); }
+    if (!coords) { result.hidden = true; showNote('Định vị'); }
   }
   function mountMap(id){
     loadLibs().then(function(ok){
@@ -13012,7 +13018,6 @@ function makeLocator(cfg){
     accEl.textContent = (coords.acc && isFinite(coords.acc))
       ? ('Sai số khoảng ±' + Math.max(1, Math.round(coords.acc)) + ' m') : '';
     result.hidden = false;
-    setBtn();
     showNote('Đang mở bản đồ…');
     mountMap(id);
   }
@@ -13070,10 +13075,9 @@ function makeLocator(cfg){
     } catch(e){}
   }
   note.addEventListener('click', locate);
-  locBtn.addEventListener('click', locate);
 }
 makeLocator({
-  btn: document.getElementById('locBtn'), map: document.getElementById('locMap'),
+  map: document.getElementById('locMap'),
   note: document.getElementById('locMapNote'), noteText: document.getElementById('locMapNoteText'),
   result: document.getElementById('locResult'), coordsEl: document.getElementById('locCoords'),
   accEl: document.getElementById('locAccuracy'), addrInput: document.getElementById('bookAddress'),
@@ -13082,7 +13086,7 @@ makeLocator({
   onCoords: function(c){ bookCoords = c; if (window.bookSummary) window.bookSummary(); }
 });
 makeLocator({
-  btn: document.getElementById('fixLocBtn'), map: document.getElementById('fixMap'),
+  map: document.getElementById('fixMap'),
   note: document.getElementById('fixMapNote'), noteText: document.getElementById('fixMapNoteText'),
   result: document.getElementById('fixLocResult'), coordsEl: document.getElementById('fixCoords'),
   accEl: document.getElementById('fixAccuracy'),
@@ -19004,27 +19008,33 @@ footer.foot-simple{margin-bottom:var(--frame-pad)}
  #nhAppRoot .past-frame-note.on{animation:none}}
 </style>
 <style id="con-lan-mau-lot-20261230">
-/* Chỗ nào có con lăn thì tô màu lợt ở chỗ đó (ý anh
-   30/12/2026 tối): ba cột lăn ngày / giờ / phút của Giờ
-   khác mỗi cột một nền xanh lợt bo góc, nhìn là biết đặt
-   tay vào lăn; hàng đang chọn vẫn sáng hơn nhờ dải trắng
-   phía sau hiện qua lớp màu lợt. Chỉ đổi màu nền cột,
-   không đổi kích thước nên khung không bung, chữ vẫn trọn. */
+/* Con lăn ngày / giờ / phút của Giờ khác (ý anh
+   30/12/2026 tối): bình thường là một hàng bình thường,
+   không hiện màu xanh ở cột lăn. Chấm/chạm giữ vào cột
+   nào thì cột đó mới hiện nền xanh lợt bo góc, buông tay
+   ra là màu mất, về bình thường như cũ. Hàng đang chọn
+   vẫn sáng hơn nhờ dải trắng phía sau. Chỉ đổi màu nền
+   lúc chạm, không đổi kích thước nên khung không bung,
+   chữ vẫn trọn. */
 #nhAppRoot .wheel{
+ background:transparent;box-shadow:none}
+#nhAppRoot .wheel:active,
+#nhAppRoot .wheel.pressing,
+#nhAppRoot .wheel.dragging{
  background:linear-gradient(180deg,
   rgba(147,197,247,.58),rgba(199,227,253,.4) 50%,
   rgba(147,197,247,.58));
  box-shadow:inset 0 0 0 .432cqw rgba(0,87,184,.22)}
-#nhAppRoot .wheel.dragging{
- background:linear-gradient(180deg,
-  rgba(120,180,242,.7),rgba(174,214,251,.5) 50%,
-  rgba(120,180,242,.7))}
-/* lớp mờ hai đầu con lăn để trong hơn, không phủ mất màu
-   lợt của cột lăn ở hàng số trên/dưới */
-#nhAppRoot .wheels::before{
+/* lớp mờ hai đầu con lăn: bình thường mờ như cũ, đang
+   chạm giữ thì trong hơn để không phủ mất màu xanh */
+#nhAppRoot .wheels:has(.wheel:active)::before,
+#nhAppRoot .wheels:has(.wheel.pressing)::before,
+#nhAppRoot .wheels:has(.wheel.dragging)::before{
  background:linear-gradient(rgba(244,249,255,.45),
   rgba(244,249,255,0))}
-#nhAppRoot .wheels::after{
+#nhAppRoot .wheels:has(.wheel:active)::after,
+#nhAppRoot .wheels:has(.wheel.pressing)::after,
+#nhAppRoot .wheels:has(.wheel.dragging)::after{
  background:linear-gradient(rgba(244,249,255,0),
   rgba(244,249,255,.45))}
 #nhAppRoot .witem{color:#6d8cae}
