@@ -17899,7 +17899,8 @@ if(side&&fab){
 
 /* --- Các khung nổi khác cũng giữ kéo để xem, buông tay về
    chỗ cũ: nút Zalo nổi trên Web, khung giỏ/hướng dẫn/đăng
-   nhập trên Web (nắm đầu khung kéo), nút giỏ nổi trong app.
+   nhập trên Web (nắm đầu khung kéo). Riêng nút giỏ nổi
+   trong app kéo để đâu nằm yên đó, không trả về chỗ cũ.
    Khung giỏ trong app giữ nguyên kéo dời + co giãn như cũ. --- */
 function dragSnap(el,handle,exclude){
  if(!el||!handle)return;
@@ -17956,28 +17957,9 @@ document.querySelectorAll(".modal .card").forEach(function(card){
  dragSnap(card,card.querySelector(".guide-head")||card.querySelector("h3"),
   "button,a,input,select,textarea");
 });
-/* Nút giỏ nổi trong app: mã app đã cho kéo; buông tay thì
-   trả về góc mặc định của nó. */
-var appCartFab=document.getElementById("cartFab");
-if(appCartFab){
- var fabStart=null;
- appCartFab.addEventListener("pointerdown",function(e){
-  fabStart={x:e.clientX,y:e.clientY};
- },true);
- appCartFab.addEventListener("pointerup",function(e){
-  if(!fabStart)return;
-  var moved=Math.hypot(e.clientX-fabStart.x,e.clientY-fabStart.y)>=7;
-  fabStart=null;
-  if(!moved)return;
-  setTimeout(function(){
-   appCartFab.classList.remove("dragging");
-   snapBack(appCartFab,function(){
-    appCartFab.style.left="";appCartFab.style.top="";
-    appCartFab.style.right="";appCartFab.style.bottom="";
-   });
-  },0);
- },true);
-}
+/* Nút giỏ nổi trong app không neo về chỗ cũ nữa: mã kéo của
+   app cho kéo đi khắp khung app, buông tay ở đâu thì giỏ nằm
+   yên ở đó; bấm nhẹ không kéo vẫn mở/đóng khung giỏ như cũ. */
 
 
 /* --- Đổi mã nội bộ ở trang web: nhập mã mới 6 số một lần,
